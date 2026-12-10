@@ -1,4 +1,4 @@
-"""Regenerates .github/workflows/systemtechnics-windows.yml from the upstream flutter-build.yml.
+"""Regenerates .github/workflows/systemtechnics-build.yml from the upstream flutter-build.yml.
 
 Run from the repository root after merging a new RustDesk release:
     python3 .github/custom/generate-workflow.py
@@ -8,7 +8,7 @@ import re
 import sys
 
 SRC = ".github/workflows/flutter-build.yml"
-DST = ".github/workflows/systemtechnics-windows.yml"
+DST = ".github/workflows/systemtechnics-build.yml"
 
 lines = open(SRC, encoding="utf-8").read().split("\n")
 
@@ -77,6 +77,7 @@ keep = [
     "generate-bridge",
     "build-RustDeskTempTopMostWindow",
     "build-for-windows-flutter",
+    "build-for-macOS",
 ]
 for k in keep:
     if k not in jobs:
@@ -126,11 +127,47 @@ anchor = "      - name: Publish Release\n"
 assert win_text.count(anchor) == 1
 win_text = win_text.replace(anchor, ren + anchor)
 
-header = """name: SystemTechnics Windows Build
+CUSTOM_STEP = (
+    "\n      - name: Apply SystemTechnics customization\n"
+    "        shell: bash\n"
+    "        run: bash .github/custom/apply-customization.sh\n"
+)
+mac_text = "\n".join(jobs["build-for-macOS"])
+assert mac_text.count(marker) == 1
+mac_text = mac_text.replace(marker, marker + CUSTOM_STEP)
 
-# Builds the Windows client with the SystemTechnics server and public key preset.
+old_mac_pub = "            rustdesk*-${{ matrix.job.arch }}.dmg"
+assert mac_text.count(old_mac_pub) == 1
+mac_text = mac_text.replace(old_mac_pub, "            SystemTechnics-IT-Remote-*-${{ matrix.job.arch }}.dmg")
+
+mac_ren = (
+    "      - name: Rename dmg\n"
+    "        if: env.UPLOAD_ARTIFACT == 'true'\n"
+    "        shell: bash\n"
+    "        run: |\n"
+    "          mv rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.dmg SystemTechnics-IT-Remote-${{ env.VERSION }}-${{ matrix.job.arch }}.dmg\n"
+    "\n"
+)
+mac_anchor = "      - name: Upload signed macOS DMG\n"
+assert mac_text.count(mac_anchor) == 1
+mac_text = mac_text.replace(mac_anchor, mac_ren + mac_anchor)
+
+
+def gate(text, job, flag):
+    head = f"  {job}:\n"
+    assert text.count(head) == 1, job
+    return text.replace(head, head + f"    if: ${{{{ inputs.{flag} }}}}\n")
+
+
+tmw_text = gate(tmw_text, "build-RustDeskTempTopMostWindow", "build-windows")
+win_text = gate(win_text, "build-for-windows-flutter", "build-windows")
+mac_text = gate(mac_text, "build-for-macOS", "build-macos")
+
+header = """name: SystemTechnics Build
+
+# Builds the Windows and macOS clients with the SystemTechnics server and public key preset.
 # Derived from flutter-build.yml; the preset is applied by .github/custom/apply-customization.sh.
-# Result: a prerelease named after upload-tag with SystemTechnics-IT-Remote-<version>-x86_64.exe.
+# Result: a prerelease named after upload-tag with SystemTechnics-IT-Remote-<version>-<arch>.exe / .dmg.
 
 on:
   workflow_dispatch:
@@ -141,6 +178,12 @@ on:
       upload-tag:
         type: string
         default: "systemtechnics"
+      build-windows:
+        type: boolean
+        default: true
+      build-macos:
+        type: boolean
+        default: true
       publish-update-metadata:
         type: boolean
         default: false
@@ -155,6 +198,7 @@ parts = [
     "\n".join(jobs["generate-bridge"]).rstrip("\n"),
     tmw_text.rstrip("\n"),
     win_text.rstrip("\n"),
+    mac_text.rstrip("\n"),
 ]
 out = header + "\n".join(env_block).rstrip("\n") + "\n\njobs:\n" + "\n\n".join(parts) + "\n"
 open(DST, "w", encoding="utf-8").write(out)
