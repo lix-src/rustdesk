@@ -78,6 +78,7 @@ keep = [
     "build-RustDeskTempTopMostWindow",
     "build-for-windows-flutter",
     "build-for-macOS",
+    "build-rustdesk-linux",
 ]
 for k in keep:
     if k not in jobs:
@@ -153,6 +154,39 @@ assert mac_text.count(mac_anchor) == 1
 mac_text = mac_text.replace(mac_anchor, mac_ren + mac_anchor)
 
 
+lin_text = "\n".join(jobs["build-rustdesk-linux"])
+assert lin_text.count(marker) == 1
+lin_text = lin_text.replace(marker, marker + CUSTOM_STEP)
+
+lin = lin_text.split("\n")
+for s in [
+    "Patch archlinux PKGBUILD",
+    "Build archlinux package",
+    "Check the archlinux package carries libdrmtap",
+    "Publish archlinux package",
+]:
+    lin = drop_step(lin, s)
+lin_text = "\n".join(lin)
+
+old_lin_pub = "            rustdesk-*.deb\n            rustdesk-*.rpm"
+assert lin_text.count(old_lin_pub) == 1
+lin_text = lin_text.replace(old_lin_pub, "            SystemTechnics-IT-Remote-*.deb")
+
+lin_copy = (
+    "      - name: Copy deb packages to SystemTechnics names\n"
+    "        if: env.UPLOAD_ARTIFACT == 'true'\n"
+    "        shell: bash\n"
+    "        run: |\n"
+    "          shopt -s nullglob\n"
+    "          for f in rustdesk-*.deb; do cp \"$f\" \"SystemTechnics-IT-Remote-${f#rustdesk-}\"; done\n"
+    "          ls -l SystemTechnics-IT-Remote-*.deb\n"
+    "\n"
+)
+lin_anchor = "      - name: Publish debian/rpm package\n"
+assert lin_text.count(lin_anchor) == 1
+lin_text = lin_text.replace(lin_anchor, lin_copy + lin_anchor)
+
+
 def gate(text, job, flag):
     head = f"  {job}:\n"
     assert text.count(head) == 1, job
@@ -162,12 +196,13 @@ def gate(text, job, flag):
 tmw_text = gate(tmw_text, "build-RustDeskTempTopMostWindow", "build-windows")
 win_text = gate(win_text, "build-for-windows-flutter", "build-windows")
 mac_text = gate(mac_text, "build-for-macOS", "build-macos")
+lin_text = gate(lin_text, "build-rustdesk-linux", "build-linux")
 
 header = """name: SystemTechnics Build
 
-# Builds the Windows and macOS clients with the SystemTechnics server and public key preset.
+# Builds the Windows, macOS and Linux clients with the SystemTechnics server and public key preset.
 # Derived from flutter-build.yml; the preset is applied by .github/custom/apply-customization.sh.
-# Result: a prerelease named after upload-tag with SystemTechnics-IT-Remote-<version>-<arch>.exe / .dmg.
+# Result: a prerelease named after upload-tag with SystemTechnics-IT-Remote-<version>-<arch>.exe / .dmg / .deb.
 
 on:
   workflow_dispatch:
@@ -182,6 +217,9 @@ on:
         type: boolean
         default: true
       build-macos:
+        type: boolean
+        default: true
+      build-linux:
         type: boolean
         default: true
       publish-update-metadata:
@@ -199,6 +237,7 @@ parts = [
     tmw_text.rstrip("\n"),
     win_text.rstrip("\n"),
     mac_text.rstrip("\n"),
+    lin_text.rstrip("\n"),
 ]
 out = header + "\n".join(env_block).rstrip("\n") + "\n\njobs:\n" + "\n\n".join(parts) + "\n"
 open(DST, "w", encoding="utf-8").write(out)

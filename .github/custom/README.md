@@ -1,14 +1,14 @@
 # SystemTechnics-Anpassungen
 
-Dieser Fork baut Windows- und macOS-Clients mit festem Server und Public Key.
+Dieser Fork baut Windows-, macOS- und Linux-Clients mit festem Server und Public Key.
 
 | Datei | Zweck |
 |---|---|
 | `apply-customization.sh` | Setzt Server, Key und Datei-Metadaten vor dem Kompilieren ein. Bricht ab, wenn der Quellcode sich geändert hat. |
 | `generate-workflow.py` | Erzeugt `.github/workflows/systemtechnics-build.yml` aus dem offiziellen `flutter-build.yml`. |
-| `../workflows/systemtechnics-build.yml` | Der Build (Windows x64, macOS Intel und Apple Silicon). Manuell starten, per Schalter einzeln wählbar, Ergebnis unter Releases. Nicht von Hand bearbeiten, wird erzeugt. |
+| `../workflows/systemtechnics-build.yml` | Der Build (Windows x64, macOS Intel und Apple Silicon, Linux .deb für x86_64 und arm64). Manuell starten, per Schalter einzeln wählbar, Ergebnis unter Releases. Nicht von Hand bearbeiten, wird erzeugt. |
 | `../workflows/check-upstream-release.yml` | Prüft wöchentlich auf neue RustDesk-Releases und legt ein Issue an. |
-| `res/icon*`, `res/*.png`, `flutter/windows/runner/resources/app_icon.ico`, `flutter/macos/Runner/AppIcon.icns` | Eigenes Icon. |
+| `res/icon*`, `res/*.png`, `flutter/windows/runner/resources/app_icon.ico`, `flutter/macos/Runner/AppIcon.icns`, `res/scalable.svg` (Linux) | Eigenes Icon. |
 
 ## Auf ein neues RustDesk-Release aktualisieren
 
@@ -29,3 +29,7 @@ Danach unter Actions den "SystemTechnics Build" starten.
 ## macOS
 
 Die .dmg ist nicht signiert (kein Apple-Entwicklerzertifikat). Beim ersten Start: Rechtsklick auf die App → Öffnen, oder `xattr -cr /Applications/RustDesk.app`.
+
+## Linux
+
+Veröffentlicht werden nur die `.deb`-Pakete (`SystemTechnics-IT-Remote-<Version>-x86_64.deb` und `-aarch64.deb`). Das Paket heißt intern weiter `rustdesk` und ersetzt eine vorhandene RustDesk-Installation. Installation: `sudo apt install ./SystemTechnics-IT-Remote-*.deb`.
