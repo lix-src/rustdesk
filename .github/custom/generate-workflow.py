@@ -112,6 +112,21 @@ for s in [
     win = drop_step(win, s)
 win_text = "\n".join(win)
 
+# The current Windows runner image has no `unzip`, which subosito/flutter-action's setup.sh needs.
+unzip_anchor = "      - name: Install flutter\n        id: flutter\n"
+assert win_text.count(unzip_anchor) == 1
+unzip_step = (
+    "      - name: Install unzip for the Flutter setup action\n"
+    "        shell: pwsh\n"
+    "        run: |\n"
+    "          choco install unzip -y --no-progress\n"
+    "          if ($LASTEXITCODE -ne 0) { exit 1 }\n"
+    "          & 'C:\\Program Files\\Git\\bin\\bash.exe' --noprofile --norc -c 'command -v unzip && unzip -v | head -n 1'\n"
+    "          if ($LASTEXITCODE -ne 0) { throw 'unzip is still not found by Git Bash' }\n"
+    "\n"
+)
+win_text = win_text.replace(unzip_anchor, unzip_step + unzip_anchor)
+
 old_pub = "            ./SignOutput/rustdesk-*.msi\n            ./SignOutput/rustdesk-*.exe"
 assert win_text.count(old_pub) == 1
 win_text = win_text.replace(old_pub, "            ./SignOutput/SystemTechnics-IT-Remote-*.exe")
