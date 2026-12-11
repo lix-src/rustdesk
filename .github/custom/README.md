@@ -6,7 +6,7 @@ Dieser Fork baut Windows-, macOS- und Linux-Clients mit festem Server und Public
 |---|---|
 | `apply-customization.sh` | Setzt Server, Key und Datei-Metadaten vor dem Kompilieren ein. Bricht ab, wenn der Quellcode sich geändert hat. |
 | `generate-workflow.py` | Erzeugt `.github/workflows/systemtechnics-build.yml` aus dem offiziellen `flutter-build.yml`. |
-| `../workflows/systemtechnics-build.yml` | Der Build (Windows x64, macOS Intel und Apple Silicon, Linux .deb für x86_64 und arm64). Manuell starten, per Schalter einzeln wählbar, Ergebnis unter Releases. Nicht von Hand bearbeiten, wird erzeugt. |
+| `../workflows/systemtechnics-build.yml` | Der Build (Windows x64, macOS Apple Silicon, Linux .deb für x86_64 und arm64). Manuell starten, per Schalter einzeln wählbar, Ergebnis unter Releases. Nicht von Hand bearbeiten, wird erzeugt. |
 | `../workflows/check-upstream-release.yml` | Prüft wöchentlich auf neue RustDesk-Releases und legt ein Issue an. |
 | `res/icon*`, `res/*.png`, `flutter/windows/runner/resources/app_icon.ico`, `flutter/macos/Runner/AppIcon.icns`, `res/scalable.svg` (Linux) | Eigenes Icon. |
 
@@ -27,6 +27,8 @@ Danach unter Actions den "SystemTechnics Build" starten.
 - Der Server (hbbs/hbbr) sollte ungefähr auf dem Versionsstand des Clients sein.
 
 ## macOS
+
+Nur Apple Silicon (M1 und neuer). Intel-Macs sind nicht dabei: Homebrew baut dafür keine fertigen Pakete mehr, der Build braucht dadurch über 6 Stunden und bricht ab. Läuft der Job nicht an ("not acquired by Runner"), liegt es an GitHubs ARM-Mac-Kapazität: später erneut starten.
 
 Die .dmg ist nicht signiert (kein Apple-Entwicklerzertifikat). Beim ersten Start: Rechtsklick auf die App → Öffnen, oder `xattr -cr /Applications/RustDesk.app`.
 

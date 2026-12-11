@@ -133,7 +133,9 @@ CUSTOM_STEP = (
     "        shell: bash\n"
     "        run: bash .github/custom/apply-customization.sh\n"
 )
-mac_text = "\n".join(jobs["build-for-macOS"])
+# Intel is left out: Homebrew has no Intel bottles anymore, so `brew install llvm` compiles for hours.
+mac_text = "\n".join(drop_matrix_entries(jobs["build-for-macOS"], ["x86_64-apple-darwin"]))
+assert "x86_64-apple-darwin" not in mac_text.split("    steps:")[0]
 assert mac_text.count(marker) == 1
 mac_text = mac_text.replace(marker, marker + CUSTOM_STEP)
 
@@ -196,6 +198,8 @@ def gate(text, job, flag):
 tmw_text = gate(tmw_text, "build-RustDeskTempTopMostWindow", "build-windows")
 win_text = gate(win_text, "build-for-windows-flutter", "build-windows")
 mac_text = gate(mac_text, "build-for-macOS", "build-macos")
+mac_text = mac_text.replace("    if: ${{ inputs.build-macos }}\n", "    if: ${{ inputs.build-macos }}\n    timeout-minutes: 180\n", 1)
+assert "timeout-minutes: 180" in mac_text
 lin_text = gate(lin_text, "build-rustdesk-linux", "build-linux")
 
 header = """name: SystemTechnics Build
